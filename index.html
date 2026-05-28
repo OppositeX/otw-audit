@@ -199,16 +199,26 @@
       btn.disabled = true;
       btn.textContent = "Sending…";
 
-      // Demo build on a static host: no third-party backend is called, so the
-      // page stays GDPR-clean with zero trackers. The submission is acknowledged
-      // client-side; durable lead capture is wired to the funnel backend once the
-      // Vercel/Tally path is unblocked. payload is retained for that wiring.
-      void payload;
-      window.setTimeout(function(){
+      // First-party capture only: posts to our own EU (Supabase, eu-west-1) lead
+      // endpoint. No third-party trackers, no analytics beacons — GDPR-clean.
+      var ENDPOINT = "https://whxicdofjpryeisgvfsu.supabase.co/functions/v1/submit-lead";
+
+      fetch(ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).then(function(res){
+        if(!res.ok){ throw new Error("submit failed: " + res.status); }
+        return res.json().catch(function(){ return {}; });
+      }).then(function(){
         formPanel.style.display = "none";
         thanksPanel.classList.add("show");
         thanksPanel.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 350);
+      }).catch(function(){
+        btn.disabled = false;
+        btn.textContent = "Book a free 30-min design audit";
+        showError("Something went wrong sending your details. Please email cmo@otw.design directly and we'll pick it up.");
+      });
     });
   })();
 </script>
